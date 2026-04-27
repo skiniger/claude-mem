@@ -1,3 +1,5 @@
+import { logger } from '../../../utils/logger.js';
+
 /**
  * Search-related error classes
  */

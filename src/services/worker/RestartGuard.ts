@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger.js';
 /**
  * Time-windowed restart guard.
  * Prevents tight-loop restarts (bug) while allowing legitimate occasional restarts
