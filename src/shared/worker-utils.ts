@@ -590,12 +590,19 @@ export async function executeWithWorkerFallback<T = unknown>(
 
   const response = await workerHttpRequest(url, init);
   if (!response.ok) {
-    // Non-2xx is a real worker response (so the worker IS reachable). Reset
-    // the consecutive-failures counter; surface the response body to the
-    // caller as a typed value via T's caller-controlled shape. Callers that
-    // care about non-2xx must inspect the value (or wrap with their own
-    // status check); the helper does not silently coerce non-2xx into a
-    // graceful fallback.
+    // 5xx: Worker is reachable but had an internal error (e.g. Chroma initializing).
+    // Treat as unavailable — return graceful fallback so Claude Code continues.
+    // This prevents a malformed 503 body from being passed through as a typed
+    // result, which would cause Claude Code to emit "ToolUseContext is required
+    // for prompt hooks" (Issue #2170).
+    if (response.status >= 500) {
+      recordWorkerUnreachable();
+      return { continue: true, reason: 'worker_server_error', [WORKER_FALLBACK_BRAND]: true };
+    }
+    // 4xx: Client error (validation, not found) — counter stays reset, surface
+    // the response body to the caller as a typed value via T's caller-controlled
+    // shape. Callers that care about non-2xx must inspect the value; the helper
+    // does not silently coerce non-2xx into a graceful fallback.
     resetWorkerFailureCounter();
     const text = await response.text().catch(() => '');
     let parsed: unknown = text;

@@ -36,7 +36,8 @@ import {
 } from './infrastructure/HealthMonitor.js';
 
 // Windows: avoid repeated spawn popups when startup fails (issue #921)
-const WINDOWS_SPAWN_COOLDOWN_MS = 2 * 60 * 1000;
+// 30s is enough to prevent popup spam while not blocking legitimate restarts
+const WINDOWS_SPAWN_COOLDOWN_MS = 30 * 1000;
 
 function getWorkerSpawnLockPath(): string {
   return path.join(SettingsDefaultsManager.get('CLAUDE_MEM_DATA_DIR'), '.worker-start-attempted');
@@ -137,7 +138,7 @@ export async function ensureWorkerStarted(
       // A previous failed spawn may have left a stale Windows cooldown marker
       // on disk. Now that the worker is confirmed healthy via this alternate
       // path, clear it so a future genuine outage isn't suppressed for the
-      // remainder of the 2-minute window. Per CodeRabbit on PR #1645.
+      // remainder of the cooldown window. Per CodeRabbit on PR #1645.
       // No-op on non-Windows.
       clearWorkerSpawnAttempted();
       logger.info('SYSTEM', 'Worker became healthy while waiting on live PID');
