@@ -1,3 +1,4 @@
+import { logger } from '../../../utils/logger.js';
 /**
  * Zod body-validation middleware — PATHFINDER-2026-04-22 Plan 06 Phase 2.
  *

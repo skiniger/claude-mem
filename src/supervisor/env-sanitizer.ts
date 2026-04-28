@@ -28,6 +28,11 @@ export const ENV_PROXY_VARS = new Set([
 export const ENV_PRESERVE = new Set([
   'CLAUDE_CODE_OAUTH_TOKEN',
   'CLAUDE_CODE_GIT_BASH_PATH',
+  // Issue #2118/#2126/#2171: Internal subprocess markers set by EnvManager.buildIsolatedEnv().
+  // Must bypass the CLAUDE_ prefix strip so the SDK subprocess can be properly identified
+  // as an internal claude-mem process in shouldTrackProject().
+  'CLAUDE_MEM_INTERNAL',
+  'CLAUDE_CODE_ENTRYPOINT',
 ]);
 
 export function sanitizeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
