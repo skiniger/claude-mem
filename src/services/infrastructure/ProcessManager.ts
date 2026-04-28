@@ -789,6 +789,11 @@ export function spawnDaemon(
 
   // On Unix, prefer setsid to fully detach from the controlling terminal.
   // On Windows or systems without setsid, spawn the runtime directly.
+  // NOTE: On Windows, detached:true + stdio:'ignore' does NOT provide the same
+  // process group separation as setsid on POSIX. The spawned daemon may still
+  // receive Ctrl+C if the parent process receives it, or stay in the same job
+  // object. This is a known Windows limitation. The cooldown marker and PID
+  // file coordination mitigate most issues. See issue #2168.
   const setsidPath = '/usr/bin/setsid';
   const useSetsid = process.platform !== 'win32' && existsSync(setsidPath);
 

@@ -8,6 +8,7 @@
 import { SSEBroadcaster } from '../SSEBroadcaster.js';
 import type { WorkerService } from '../../worker-service.js';
 import { logger } from '../../../utils/logger.js';
+import { shouldEmitProjectRow } from '../../../shared/should-track-project.js';
 
 export class SessionEventBroadcaster {
   constructor(
@@ -28,6 +29,17 @@ export class SessionEventBroadcaster {
     prompt_text: string;
     created_at_epoch: number;
   }): void {
+    // Filter internal projects (observer-sessions) from SSE stream (#2171)
+    // Same predicate used by observation/summary broadcasts via shouldEmitProjectRow
+    // so filters can never drift apart.
+    if (!shouldEmitProjectRow(prompt.project)) {
+      logger.debug('WORKER', 'SSE new_prompt broadcast skipped (internal project)', {
+        project: prompt.project,
+        id: prompt.id,
+      });
+      return;
+    }
+
     // Broadcast prompt details
     this.sseBroadcaster.broadcast({
       type: 'new_prompt',
